@@ -1,0 +1,12 @@
++ cc kern/syscall/syscall.c
++ cc kern/trap/trap.c
++ cc kern/trap/trapentry.S
++ cc kern/process/proc.c
++ cc user/libs/syscall.c
++ cc user/libs/ulib.c
++ cc kern/mm/pmm.c
+kern/mm/pmm.c: In function 'pmm_init':
+kern/mm/pmm.c:145:5: warning: implicit declaration of function 'page_init'; did you mean 'proc_init'? [-Wimplicit-function-declaration]
+  145 |     page_init();
+      |     ^~~~~~~~~
+      |     proc_init

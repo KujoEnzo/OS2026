@@ -5,6 +5,7 @@
 #include <memlayout.h>
 #include <mmu.h>
 #include <pmm.h>
+#include <proc.h>
 #include <sbi.h>
 #include <dtb.h>
 #include <stdio.h>
@@ -262,7 +263,7 @@ void exit_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
     assert(USER_ACCESS(start, end));
 
     uintptr_t d1start, d0start;
-    int free_pt, free_pd0;
+    int free_pt;
     pde_t *pd0, *pt, pde1, pde0;
     d1start = ROUNDDOWN(start, PDSIZE);
     d0start = ROUNDDOWN(start, PTSIZE);
@@ -278,8 +279,6 @@ void exit_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
         if (pde1 & PTE_V)
         {
             pd0 = page2kva(pde2page(pde1));
-            // try to free all page tables
-            free_pd0 = 1;
             do
             {
                 pde0 = pd0[PDX0(d0start)];
@@ -301,12 +300,20 @@ void exit_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
                         pd0[PDX0(d0start)] = 0;
                     }
                 }
-                else
-                    free_pd0 = 0;
                 d0start += PTSIZE;
             } while (d0start != 0 && d0start < d1start + PDSIZE && d0start < end);
-            // free level 0 page directory only when all pde0s in it are already invalid
-            if (free_pd0)
+            //lab5 function2 2412695
+            // Other VMAs can occupy child tables outside this range.
+            bool empty = 1;
+            for (size_t i = 0; i < NPDEENTRY; i++)
+            {
+                if (pd0[i] & PTE_V)
+                {
+                    empty = 0;
+                    break;
+                }
+            }
+            if (empty)
             {
                 free_page(pde2page(pde1));
                 pgdir[PDX1(d1start)] = 0;
@@ -469,11 +476,12 @@ static void check_boot_pgdir(void)
 // perm2str - use string 'u,r,w,-' to present the permission
 static const char *perm2str(int perm)
 {
-    static char str[4];
+    static char str[5];
     str[0] = (perm & PTE_U) ? 'u' : '-';
-    str[1] = 'r';
+    str[1] = (perm & PTE_R) ? 'r' : '-';
     str[2] = (perm & PTE_W) ? 'w' : '-';
-    str[3] = '\0';
+    str[3] = (perm & PTE_X) ? 'x' : '-';
+    str[4] = '\0';
     return str;
 }
 
@@ -520,4 +528,28 @@ static int get_pgtable_items(size_t left, size_t right, size_t start,
         return perm;
     }
     return 0;
+}
+
+//lab5 function1 2412695
+void
+print_pgdir(void)
+{
+    if (current->mm == NULL) {
+        return;
+    }
+    pde_t *pgdir = current->mm->pgdir;
+    for (uintptr_t base = USERBASE; base < USERTOP; base += PTSIZE) {
+        pte_t *pt = get_pte(pgdir, base, 0);
+        if (pt == NULL) {
+            continue;
+        }
+        size_t left, right = 0;
+        int perm;
+        while ((perm = get_pgtable_items(0, NPTEENTRY, right, pt, &left, &right)) != 0) {
+            if (perm & PTE_U) {
+                cprintf("  [%016lx, %016lx) %s\n",
+                        base + left * PGSIZE, base + right * PGSIZE, perm2str(perm));
+            }
+        }
+    }
 }
