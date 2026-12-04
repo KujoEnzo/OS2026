@@ -17,7 +17,7 @@ Hardware assisted breakpoint 3 at 0xffffffffc0200f40: file kern/trap/trapentry.S
 
 Breakpoint 3, __trapret () at kern/trap/trapentry.S:138
 138	    sret
-[guest before sret] pc=0xffffffffc0200f40 sepc=0x80009a a0=2 sscratch=0xffffffffc04d3000
+[guest before sret] pc=0xffffffffc0200f40 sepc=0x80009a a0=2 sscratch=0xffffffffc04d4000
 => 0xffffffffc0200f40 <__trapret+96>:	sret
 Hardware assisted breakpoint 4 at 0x80009a: file user/libs/syscall.c, line 19.
 

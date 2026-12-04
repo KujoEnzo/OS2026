@@ -1,3 +1,4 @@
+make: Entering directory '/home/kujoenzo/OS2026/code'
 + cc kern/syscall/syscall.c
 + cc kern/trap/trap.c
 + cc kern/trap/trapentry.S
@@ -10,3 +11,4 @@ kern/mm/pmm.c:145:5: warning: implicit declaration of function 'page_init'; did 
   145 |     page_init();
       |     ^~~~~~~~~
       |     proc_init
+make: Leaving directory '/home/kujoenzo/OS2026/code'

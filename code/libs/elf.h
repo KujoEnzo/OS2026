@@ -5,6 +5,13 @@
 
 #define ELF_MAGIC   0x464C457FU         // "\x7FELF" in little endian
 
+/* ELF identification and executable type supported by this loader. */
+#define ELF_CLASS_64   2
+#define ELF_DATA_LSB   1
+#define ELF_VERSION    1
+#define ELF_ET_EXEC    2
+#define ELF_EM_RISCV   243
+
 /* file header */
 struct elfhdr {
     uint32_t e_magic;     // must equal ELF_MAGIC

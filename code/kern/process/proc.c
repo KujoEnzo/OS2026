@@ -388,7 +388,10 @@ load_icode(unsigned char *binary, size_t size)
         return -E_INVAL_ELF;
     }
     memcpy(&elf, binary, sizeof(elf));
-    if (elf.e_magic != ELF_MAGIC || elf.e_elf[0] != 2 || elf.e_elf[1] != 1 ||
+    if (elf.e_magic != ELF_MAGIC || elf.e_elf[0] != ELF_CLASS_64 ||
+        elf.e_elf[1] != ELF_DATA_LSB || elf.e_elf[2] != ELF_VERSION ||
+        elf.e_type != ELF_ET_EXEC || elf.e_machine != ELF_EM_RISCV ||
+        elf.e_version != ELF_VERSION || elf.e_ehsize != sizeof(elf) ||
         elf.e_phentsize != sizeof(struct proghdr) || elf.e_phoff > size ||
         elf.e_phnum > (size - elf.e_phoff) / sizeof(struct proghdr)) {
         return -E_INVAL_ELF;

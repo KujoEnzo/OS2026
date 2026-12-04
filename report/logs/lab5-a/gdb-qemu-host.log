@@ -4,9 +4,9 @@ Temporary breakpoint 3 at 0x6056ac: file ../target/riscv/insn_trans/trans_privil
 Breakpoint 4 at 0x563305: file ../target/riscv/op_helper.c, line 79.
 [Thread debugging using libthread_db enabled]
 Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
-[New Thread 0x7a6e12f68640 (LWP 52)]
-[New Thread 0x7a6e12472640 (LWP 53)]
-[Switching to Thread 0x7a6e12472640 (LWP 53)]
+[New Thread 0x7fb90f03e640 (LWP 249)]
+[New Thread 0x7fb90e507640 (LWP 250)]
+[Switching to Thread 0x7fb90e507640 (LWP 250)]
 [host TCG] trans_sret pc=0xffffffffc0200f40
 [host TCG] trans_ecall pc=0x800096
 [host trap] exception=8 pc=0x800096 priv=0 stvec=0xffffffffc0200e70
@@ -14,6 +14,6 @@ Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
 [host return] helper_sret pc=0xffffffffc0200f40 sepc=0x80009a priv=1 spp=0 a0=2
 
 Thread 1 "qemu-system-ris" received signal SIGPIPE, Broken pipe.
-[Switching to Thread 0x7a6e1326fc00 (LWP 49)]
-__libc_sendmsg (flags=0, msg=0x7ffdab28c810, fd=12) at ../sysdeps/unix/sysv/linux/sendmsg.c:28
+[Switching to Thread 0x7fb90f42cc00 (LWP 246)]
+__libc_sendmsg (flags=0, msg=0x7ffecab30ca0, fd=12) at ../sysdeps/unix/sysv/linux/sendmsg.c:28
 28	../sysdeps/unix/sysv/linux/sendmsg.c: No such file or directory.

@@ -49,10 +49,10 @@ DTB init completed
 
 Special kernel symbols:
   entry  0xc020004a (virtual)
-  etext  0xc0205396 (virtual)
-  edata  0xc02c8618 (virtual)
-  end    0xc02ccac4 (virtual)
-Kernel executable memory footprint: 819KB
+  etext  0xc02053b8 (virtual)
+  edata  0xc02c8cf0 (virtual)
+  end    0xc02cd19c (virtual)
+Kernel executable memory footprint: 821KB
 memory management: best_fit_pmm_manager
 physical memory map:
   memory: 0x0000000008000000, [0x0000000080000000, 0x0000000087ffffff].
@@ -68,6 +68,7 @@ check_vmm() succeeded.
 [Test Syscall] PASS
 [Test Process Control] PASS
 kernel_execve: pid = 2, name = "a_exec_probe".
+exec rejects an ELF for an unsupported machine.
 exec failure leaves old program running.
 Hello world!!.
 I am process 2.

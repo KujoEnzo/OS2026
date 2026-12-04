@@ -26,7 +26,7 @@ Lab3 的恢复顺序保留了先处理 `sstatus`、`sepc`，再恢复通用寄�
 | --- | --- |
 | `ecall` 前 | `pc=0x800096`，`a0=18`，`sp=0x7fffffe0` |
 | `__alltraps` 入口 | `pc=0xffffffffc0200e70`，`scause=8`，`sepc=0x800096` |
-| `sret` 前 | `pc=0xffffffffc0200f40`，`sepc=0x80009a`，`a0=2`，`sscratch=0xffffffffc04d3000` |
+| `sret` 前 | `pc=0xffffffffc0200f40`，`sepc=0x80009a`，`a0=2`，`sscratch=0xffffffffc04d4000` |
 | 恢复用户指令 | `pc=0x80009a`，`a0=2`，`sp=0x7fffffe0` |
 
 宿主侧命中 `trans_ecall` 和 `trans_sret`。QEMU 的 TCG 把两条指令译入翻译块。`trans_ecall` 生成异常，运行时的 `riscv_cpu_do_interrupt()` 以源特权级 `0` 识别 U 态调用，检查异常委托并进入 `stvec`。`trans_sret` 生成对 `helper_sret()` 的调用。运行时记录到 `priv=1`、`SPP=0` 和 `sepc=0x80009a`。Lab2 的双 GDB 观测的是访存地址翻译，访存指令同样经 TCG 翻译，实际页表遍历由内存访问触发。 [课程调试要求](http://oslab.mobisys.top/lab2026/_book/lab5/lab5_4_gdb_ecall.html) · [宿主日志](logs/lab5-a/gdb-qemu-host.log) · [客户机日志](logs/lab5-a/gdb-ucore-guest.log)
@@ -41,7 +41,7 @@ Lab3 的恢复顺序保留了先处理 `sstatus`、`sepc`，再恢复通用寄�
 | `hello` | 首个用户程序执行、输出、返回 PID 2 并通过回收检查。 |
 | `testbss` | 4 MiB BSS 初始为零，用户程序可以读写，随后故意访问数组外触发用户异常，最终通过空闲页数量检查。 |
 | `pgdir` | 用户侧看到代码的 `ur-x` 与栈的 `urw-` 页属性。 |
-| 用户态 `exec` 探针 | 错误 ELF 返回 `-E_INVAL_ELF`，旧程序继续运行。随后合法 ELF 被装载，以相同 PID 2 运行 `hello`。 |
+| 用户态 `exec` 探针 | 错误 ELF 和不支持的机器类型均返回 `-E_INVAL_ELF`，旧程序继续运行。随后合法 ELF 被装载，以相同 PID 2 运行 `hello`。 |
 | 完整 `make grade GDB=gdb-multiarch` | A 分支上的尝试停在 B 负责的 Lab2 分配器回填，报 `free_list` 和 `nr_free` 未声明，退出码 `2`。 |
 
 启动测试用的是临时联调副本。它复用了仓库 Lab4 的分配器和调度逻辑，补上启动测试所需的最小内核线程、退出和等待依赖，并注入课程检查。副本中的临时进程函数、评测注入和探针没有进入分支。日志里的 `[Test Process Control] PASS` 是临时副本输出。 [编译日志](logs/lab5-a/final-a-objects.log) · [正式评测尝试](logs/lab5-a/official-grade-a.log)
