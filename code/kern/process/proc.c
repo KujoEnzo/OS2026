@@ -82,7 +82,41 @@ void kernel_thread_entry(void);
 void forkrets(struct trapframe *tf);
 void switch_to(struct context *from, struct context *to);
 
-//lab4 请补充你在lab4中的代码
+//lab4 2412784: migrate idle and context switching.
+void cpu_idle(void)
+{
+    while (1)
+    {
+        if (current->need_resched)
+        {
+            schedule();
+        }
+    }
+}
+
+void proc_run(struct proc_struct *proc)
+{
+    // switch.S uses these RV64 offsets; detect an incompatible PCB revision.
+    static_assert(sizeof(struct context) == 14 * sizeof(uintptr_t));
+    static_assert(offsetof(struct context, ra) == 0);
+    static_assert(offsetof(struct context, sp) == sizeof(uintptr_t));
+    static_assert(offsetof(struct context, s0) == 2 * sizeof(uintptr_t));
+    static_assert(offsetof(struct context, s11) == 13 * sizeof(uintptr_t));
+    if (proc != current)
+    {
+        bool intr_flag;
+        local_intr_save(intr_flag);
+        struct proc_struct *prev = current;
+        current = proc;
+        // pgdir is a physical address; encode an RV64 Sv39 satp value.
+        uintptr_t satp = ((uintptr_t)SATP_MODE_SV39 << 60) |
+                         (proc->pgdir >> RISCV_PGSHIFT);
+        asm volatile("csrw satp, %0\n\tsfence.vma" : : "r"(satp) : "memory");
+        switch_to(&prev->context, &proc->context);
+        local_intr_restore(intr_flag);
+    }
+}
+
 
 //lab5 function2 2412695 update alloc_proc
 static struct proc_struct *
@@ -305,7 +339,89 @@ put_pgdir(struct mm_struct *mm)
     free_page(kva2page(mm->pgdir));
 }
 
-//lab5 function3 YOUR CODE update copy_mm
+//lab5 function3 2412784
+static int
+copy_mm(uint32_t clone_flags, struct proc_struct *proc)
+{
+    struct mm_struct *old = current->mm, *mm;
+    if (old == NULL) {
+        return 0;
+    }
+    if (clone_flags & CLONE_VM) {
+        mm = old;
+    } else {
+        if ((mm = mm_create()) == NULL) {
+            return -E_NO_MEM;
+        }
+        int ret = setup_pgdir(mm);
+        if (ret != 0) {
+            mm_destroy(mm);
+            return ret;
+        }
+        lock_mm(old);
+        ret = dup_mmap(mm, old);
+        unlock_mm(old);
+        if (ret != 0) {
+            exit_mmap(mm);
+            put_pgdir(mm);
+            mm_destroy(mm);
+            return ret;
+        }
+    }
+    mm_count_inc(mm);
+    proc->mm = mm;
+    proc->pgdir = PADDR(mm->pgdir);
+    return 0;
+}
+
+//lab4/lab5 function3 2412784
+static void
+copy_thread(struct proc_struct *proc, uintptr_t stack, struct trapframe *tf)
+{
+    proc->tf = (struct trapframe *)(proc->kstack + KSTACKSIZE) - 1;
+    *proc->tf = *tf;
+    proc->tf->gpr.a0 = 0;
+    proc->tf->gpr.sp = stack != 0 ? stack : (uintptr_t)proc->tf;
+    proc->tf->status &= ~SSTATUS_SIE;
+    proc->context.ra = (uintptr_t)forkret;
+    proc->context.sp = (uintptr_t)proc->tf;
+}
+
+int
+do_fork(uint32_t clone_flags, uintptr_t stack, struct trapframe *tf)
+{
+    if (nr_process >= MAX_PROCESS) {
+        return -E_NO_FREE_PROC;
+    }
+    struct proc_struct *proc = alloc_proc();
+    if (proc == NULL) {
+        return -E_NO_MEM;
+    }
+    proc->parent = current;
+    assert(current->wait_state == 0);
+    int ret = setup_kstack(proc);
+    if (ret != 0) {
+        goto free_proc;
+    }
+    ret = copy_mm(clone_flags, proc);
+    if (ret != 0) {
+        put_kstack(proc);
+        goto free_proc;
+    }
+    copy_thread(proc, stack, tf);
+    bool intr_flag;
+    local_intr_save(intr_flag);
+    proc->pid = get_pid();
+    hash_proc(proc);
+    set_links(proc);
+    wakeup_proc(proc);
+    local_intr_restore(intr_flag);
+    return proc->pid;
+
+free_proc:
+    kfree(proc);
+    return ret;
+}
 
 
 
@@ -507,10 +623,156 @@ do_execve(const char *name, size_t len, unsigned char *binary, size_t size)
     return ret;
 }
 
-//lab5 function3 YOUR CODE
+//lab5 function2 (wait assigned to B) 2412784
+int
+do_wait(int pid, int *code_store)
+{
+    struct mm_struct *mm = current->mm;
+    if (code_store != NULL) {
+        if (!user_mem_check(mm, (uintptr_t)code_store, sizeof(*code_store), 1)) {
+            return -E_INVAL;
+        }
+        // VMA permission alone does not prove that a guard page is mapped.
+        if (mm != NULL) {
+            uintptr_t end = (uintptr_t)code_store + sizeof(*code_store);
+            for (uintptr_t va = ROUNDDOWN((uintptr_t)code_store, PGSIZE);
+                 va < end; va += PGSIZE) {
+                pte_t *pte = get_pte(mm->pgdir, va, 0);
+                const pte_t writable = PTE_V | PTE_U | PTE_W;
+                if (pte == NULL || (*pte & writable) != writable) {
+                    return -E_INVAL;
+                }
+            }
+        }
+    }
+    bool intr_flag;
+    local_intr_save(intr_flag);
+    for (;;) {
+        struct proc_struct *child = NULL;
+        bool has_child = 0;
+        if (pid > 0) {
+            child = find_proc(pid);
+            if (child != NULL && child->parent == current) {
+                has_child = 1;
+                if (child->state != PROC_ZOMBIE) {
+                    child = NULL;
+                }
+            } else {
+                child = NULL;
+            }
+        } else if (pid == 0) {
+            for (child = current->cptr; child != NULL; child = child->optr) {
+                has_child = 1;
+                if (child->state == PROC_ZOMBIE) {
+                    break;
+                }
+            }
+        }
+        if (child != NULL) {
+            assert(child != idleproc && child != initproc);
+            if (code_store != NULL) {
+                *code_store = child->exit_code;
+            }
+            unhash_proc(child);
+            remove_links(child);
+            put_kstack(child);
+            kfree(child);
+            local_intr_restore(intr_flag);
+            return 0;
+        }
+        if (!has_child) {
+            local_intr_restore(intr_flag);
+            return -E_BAD_PROC;
+        }
+        // Scan and sleep are atomic with respect to child exit on this CPU.
+        current->state = PROC_SLEEPING;
+        current->wait_state = WT_CHILD;
+        schedule();
+        if (current->flags & PF_EXITING) {
+            local_intr_restore(intr_flag);
+            do_exit(-E_KILLED);
+        }
+    }
+}
 
 
-//lab5 function4 YOUR CODE
+//lab5 function4 2412784
+int
+do_exit(int error_code)
+{
+    if (current == idleproc || current == initproc) {
+        panic("idle/init must not exit");
+    }
+    struct mm_struct *mm = current->mm;
+    if (mm != NULL) {
+        // Stop using the user page tables before freeing their pages.
+        lsatp(boot_pgdir_pa);
+        flush_tlb();
+        current->mm = NULL;
+        current->pgdir = boot_pgdir_pa;
+        if (mm_count_dec(mm) == 0) {
+            exit_mmap(mm);
+            put_pgdir(mm);
+            mm_destroy(mm);
+        }
+    }
+    bool intr_flag;
+    local_intr_save(intr_flag);
+    current->state = PROC_ZOMBIE;
+    current->exit_code = error_code;
+    if (current->parent->wait_state == WT_CHILD) {
+        wakeup_proc(current->parent);
+    }
+    // init adopts all children, including zombies that still need reaping.
+    while (current->cptr != NULL) {
+        struct proc_struct *child = current->cptr;
+        current->cptr = child->optr;
+        if (current->cptr != NULL) {
+            current->cptr->yptr = NULL;
+        }
+        child->parent = initproc;
+        child->yptr = NULL;
+        child->optr = initproc->cptr;
+        if (child->optr != NULL) {
+            child->optr->yptr = child;
+        }
+        initproc->cptr = child;
+        if (child->state == PROC_ZOMBIE && initproc->wait_state == WT_CHILD) {
+            wakeup_proc(initproc);
+        }
+    }
+    local_intr_restore(intr_flag);
+    schedule();
+    panic("zombie process resumed");
+}
+
+int
+do_yield(void)
+{
+    current->need_resched = 1;
+    return 0;
+}
+
+int
+do_kill(int pid)
+{
+    struct proc_struct *proc = find_proc(pid);
+    if (proc == NULL) {
+        return -E_INVAL;
+    }
+    bool intr_flag;
+    local_intr_save(intr_flag);
+    if (proc->flags & PF_EXITING) {
+        local_intr_restore(intr_flag);
+        return -E_KILLED;
+    }
+    proc->flags |= PF_EXITING;
+    if (proc->wait_state & WT_INTERRUPTED) {
+        wakeup_proc(proc);
+    }
+    local_intr_restore(intr_flag);
+    return 0;
+}
 
 
 #define __KERNEL_EXECVE(name, binary, size) ({           \

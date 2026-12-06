@@ -1,0 +1,18 @@
+{
+  "A_functions_unchanged": [
+    "alloc_proc",
+    "kernel_thread",
+    "load_segment",
+    "exec_range_readable",
+    "load_icode",
+    "do_execve",
+    "kernel_execve",
+    "user_main",
+    "init_main",
+    "proc_init",
+    "exit_range",
+    "print_pgdir"
+  ],
+  "official_grader_and_A_trap_syscall_unchanged": true,
+  "A_report_preserved": true
+}

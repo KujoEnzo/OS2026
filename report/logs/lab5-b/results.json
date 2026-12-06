@@ -1,0 +1,68 @@
+[
+  {
+    "case": "hello",
+    "pass": true,
+    "reason": "pass",
+    "seconds": 0.8
+  },
+  {
+    "case": "testbss",
+    "pass": true,
+    "reason": "pass",
+    "seconds": 0.75
+  },
+  {
+    "case": "forktest",
+    "pass": true,
+    "reason": "pass",
+    "seconds": 0.95
+  },
+  {
+    "case": "exit",
+    "pass": true,
+    "reason": "pass",
+    "seconds": 0.77
+  },
+  {
+    "case": "yield",
+    "pass": true,
+    "reason": "pass",
+    "seconds": 0.78
+  },
+  {
+    "case": "spin",
+    "pass": true,
+    "reason": "pass",
+    "seconds": 0.85
+  },
+  {
+    "case": "waitkill",
+    "pass": true,
+    "reason": "pass",
+    "seconds": 0.83
+  },
+  {
+    "case": "forktree",
+    "pass": true,
+    "reason": "pass",
+    "seconds": 0.98
+  },
+  {
+    "case": "b_lifecycle",
+    "pass": true,
+    "reason": "pass",
+    "seconds": 0.74
+  },
+  {
+    "case": "b_oom",
+    "pass": true,
+    "reason": "pass",
+    "seconds": 1.34
+  },
+  {
+    "case": "b_mm",
+    "pass": true,
+    "reason": "pass",
+    "seconds": 0.76
+  }
+]
