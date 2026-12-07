@@ -88,7 +88,99 @@ size_t nr_free_pages(void)
     return ret;
 }
 
-//lab2 请补充你在lab2中的代码
+//lab2 2412784: migrate DTB-based page initialization.
+static void
+page_init(void) {
+    /* 启动页表提供的内核线性映射偏移。 */
+    va_pa_offset = PHYSICAL_MEMORY_OFFSET;
+
+    uintptr_t mem_base = get_memory_base();
+    uintptr_t mem_size = get_memory_size();
+
+    /* 先检查长度和地址加法，避免无效范围及溢出。 */
+    if (mem_size == 0 ||
+        mem_base > (uintptr_t)-1 - mem_size) {
+        panic("page_init: invalid memory range from DTB");
+    }
+
+    uintptr_t mem_end = mem_base + mem_size;
+
+    cprintf("physical memory map:\n");
+    cprintf("  memory: 0x%016lx, "
+            "[0x%016lx, 0x%016lx].\n",
+            mem_size, mem_base, mem_end - 1);
+
+    /*
+     * 当前框架的 nbase 固定以 DRAM_BASE 为起点。
+     * DTB 必须覆盖这个起点，才能与现有转换函数匹配。
+     */
+    if (mem_base > DRAM_BASE || mem_end <= DRAM_BASE) {
+        panic("page_init: unsupported memory base");
+    }
+
+    /* 不超过框架上界，只管理完整物理页。 */
+    uintptr_t managed_end = mem_end;
+
+    if (managed_end > (KERNTOP - PHYSICAL_MEMORY_OFFSET)) {
+        managed_end = (KERNTOP - PHYSICAL_MEMORY_OFFSET);
+    }
+    managed_end = ROUNDDOWN(managed_end, PGSIZE);
+
+    extern char end[];
+
+    /* end 是内核虚拟地址，先转换为物理地址。 */
+    uintptr_t kernel_end_pa = PADDR(end);
+    uintptr_t descriptors_pa =
+        ROUNDUP(kernel_end_pa, PGSIZE);
+
+    if (descriptors_pa < (KERNBASE - PHYSICAL_MEMORY_OFFSET) ||
+        descriptors_pa > managed_end) {
+        panic("page_init: kernel exceeds managed memory");
+    }
+
+    npage = managed_end / PGSIZE;
+
+    if (npage <= nbase) {
+        panic("page_init: no manageable physical pages");
+    }
+
+    size_t page_count = npage - nbase;
+
+    /*
+     * 检查描述符数组能否放入剩余内存，
+     * 用除法比较，避免乘法溢出。
+     */
+    if (page_count >
+        (managed_end - descriptors_pa) / sizeof(struct Page)) {
+        panic("page_init: insufficient memory for Page array");
+    }
+
+    /* pages 是描述符数组的内核虚拟地址。 */
+    pages = (struct Page *)(descriptors_pa + va_pa_offset);
+
+    for (size_t i = 0; i < page_count; i++) {
+        pages[i].flags = 0;
+        pages[i].property = 0;
+        set_page_ref(&pages[i], 0);
+        list_init(&pages[i].page_link);
+        SetPageReserved(&pages[i]);
+    }
+
+    uintptr_t descriptors_end =
+        descriptors_pa + page_count * sizeof(struct Page);
+
+    /* 只把描述符数组之后的完整页交给分配器。 */
+    uintptr_t free_begin = ROUNDUP(descriptors_end, PGSIZE);
+
+    if (free_begin < managed_end) {
+        init_memmap(pa2page(free_begin),
+                    (managed_end - free_begin) / PGSIZE);
+    }
+}
+
+
+
+
 
 // boot_map_segment - setup&enable the paging mechanism
 // parameters
@@ -184,7 +276,7 @@ pte_t *get_pte(pde_t *pgdir, uintptr_t la, bool create)
         set_page_ref(page, 1);
         uintptr_t pa = page2pa(page);
         memset(KADDR(pa), 0, PGSIZE);
-        *pdep1 = pte_create(page2ppn(page), PTE_U | PTE_V);
+        *pdep1 = ptd_create(page2ppn(page));
     }
 
     pde_t *pdep0 = &((pde_t *)KADDR(PDE_ADDR(*pdep1)))[PDX0(la)];
@@ -198,7 +290,7 @@ pte_t *get_pte(pde_t *pgdir, uintptr_t la, bool create)
         set_page_ref(page, 1);
         uintptr_t pa = page2pa(page);
         memset(KADDR(pa), 0, PGSIZE);
-        *pdep0 = pte_create(page2ppn(page), PTE_U | PTE_V);
+        *pdep0 = ptd_create(page2ppn(page));
     }
     return &((pte_t *)KADDR(PDE_ADDR(*pdep0)))[PTX(la)];
 }
@@ -325,10 +417,82 @@ void exit_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
 }
 
 
-//lab5 function3 YOUR CODE 
+//lab5 function3 2412784
+int
+copy_range(pde_t *to, pde_t *from, uintptr_t start, uintptr_t end, bool share)
+{
+    assert(start % PGSIZE == 0 && end % PGSIZE == 0);
+    assert(USER_ACCESS(start, end));
+    for (; start < end; start += PGSIZE) {
+        pte_t *pte = get_pte(from, start, 0);
+        if (pte == NULL) {
+            start = ROUNDDOWN(start, PTSIZE) + PTSIZE - PGSIZE;
+            continue;
+        }
+        if (!(*pte & PTE_V)) {
+            continue;
+        }
+        struct Page *src = pte2page(*pte), *dst = src;
+        if (!share) {
+            dst = alloc_page();
+            if (dst == NULL) {
+                return -E_NO_MEM;
+            }
+            memcpy(page2kva(dst), page2kva(src), PGSIZE);
+        }
+        int ret = page_insert(to, dst, start, *pte & PTE_USER);
+        if (ret != 0) {
+            if (!share) {
+                free_page(dst);
+            }
+            return ret;
+        }
+    }
+    return 0;
+}
 
 
-//lab4 请补充你在lab4中的代码
+//lab4 2412784: migrate page mapping and reference counting.
+void page_remove(pde_t *pgdir, uintptr_t la)
+{
+    pte_t *ptep = get_pte(pgdir, la, 0);
+    if (ptep != NULL && (*ptep & PTE_V))
+    {
+        struct Page *page = pte2page(*ptep);
+        *ptep = 0;
+        tlb_invalidate(pgdir, la);
+        if (page_ref_dec(page) == 0)
+        {
+            free_page(page);
+        }
+    }
+}
+
+int page_insert(pde_t *pgdir, struct Page *page, uintptr_t la, uint32_t perm)
+{
+    pte_t *ptep = get_pte(pgdir, la, 1);
+    if (ptep == NULL)
+    {
+        return -E_NO_MEM;
+    }
+    // Take the new reference before dropping an old mapping of the same page.
+    page_ref_inc(page);
+    if (*ptep & PTE_V)
+    {
+        if (pte2page(*ptep) == page)
+        {
+            page_ref_dec(page);
+        }
+        else
+        {
+            page_remove(pgdir, la);
+        }
+    }
+    *ptep = pte_create(page2ppn(page), perm);
+    tlb_invalidate(pgdir, la);
+    return 0;
+}
+
 
 
 // invalidate a TLB entry, but only if the page tables being
@@ -400,7 +564,8 @@ static void check_pgdir(void)
     assert((ptep = get_pte(boot_pgdir_va, PGSIZE, 0)) != NULL);
     assert(*ptep & PTE_U);
     assert(*ptep & PTE_W);
-    assert(boot_pgdir_va[0] & PTE_U);
+    // Sv39 reserves U/A/D in non-leaf entries; user access is a leaf property.
+    assert((boot_pgdir_va[0] & (PTE_U | PTE_A | PTE_D)) == 0);
     assert(page_ref(p2) == 1);
 
     assert(page_insert(boot_pgdir_va, p1, PGSIZE, 0) == 0);

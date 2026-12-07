@@ -37,6 +37,7 @@ CFLAGS  := -mcmodel=medany -O2 -std=gnu99 -Wno-unused
 CFLAGS	+= -fno-builtin -Wall -nostdinc $(DEFS)
 CFLAGS	+= -fno-stack-protector -ffunction-sections -fdata-sections
 CFLAGS	+= -g
+CFLAGS  += -march=rv64gc -mabi=lp64d
 CTYPE	:= c S
 
 LD      := $(GCCPREFIX)ld

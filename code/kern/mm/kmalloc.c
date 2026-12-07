@@ -89,7 +89,7 @@ static void *__slob_get_free_pages(gfp_t gfp, int order)
 
 static inline void __slob_free_pages(unsigned long kva, int order)
 {
-	free_pages(kva2page(kva), 1 << order);
+	free_pages(kva2page((void *)kva), 1 << order);
 }
 
 static void slob_free(void *b, int size);
@@ -189,6 +189,37 @@ static void slob_free(void *block, int size)
 		cur->next = b;
 
 	slobfree = cur;
+
+	/* Lab5 2412784: return wholly free pages instead of retaining an
+	 * unbounded SLOB cache after fork/wait. A free block can cross pages;
+	 * preserve its partial-page head and tail when releasing the middle. */
+	slob_t *merged = (cur->next == b) ? b : cur;
+	uintptr_t block_start = (uintptr_t)merged;
+	uintptr_t block_end = (uintptr_t)(merged + merged->units);
+	uintptr_t page_start = ROUNDUP(block_start, PAGE_SIZE);
+	uintptr_t page_end = ROUNDDOWN(block_end, PAGE_SIZE);
+	// slob_alloc adds a fresh page with size == PAGE_SIZE before using it.
+	if (size != PAGE_SIZE && page_start < page_end) {
+		slob_t *prev = slobfree;
+		while (prev->next != merged) {
+			prev = prev->next;
+		}
+		slob_t *next = merged->next;
+		if (page_end < block_end) {
+			slob_t *tail = (slob_t *)page_end;
+			tail->units = (block_end - page_end) / SLOB_UNIT;
+			tail->next = next;
+			next = tail;
+		}
+		if (block_start < page_start) {
+			merged->units = (page_start - block_start) / SLOB_UNIT;
+			merged->next = next;
+		} else {
+			prev->next = next;
+		}
+		slobfree = prev;
+		free_pages(kva2page((void *)page_start), (page_end - page_start) / PAGE_SIZE);
+	}
 
 	spin_unlock_irqrestore(&slob_lock, flags);
 }
