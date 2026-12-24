@@ -1,5 +1,7 @@
 # Lab 6 提示词记录 · A 郝煦享 2412695
 
+模块三另见 [B 的 Stride 提示词](b-prompt.md)。
+
 本次用户提供了[指导书目录](http://oslab.mobisys.top/lab2026/_book/lab6)和[小组仓库](https://github.com/KujoEnzo/OS2026)，原文如下。
 
 > 本地wsl/OS2026 根据指导书、git仓库、本地仓库完成一份双人分工，并完成我那一份。先做分工

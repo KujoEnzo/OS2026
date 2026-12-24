@@ -8,6 +8,10 @@ source = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory(prefix="lab6-rr-") as tmp:
     root = Path(tmp) / "code"
     shutil.copytree(source, root, ignore=shutil.ignore_patterns("bin", "obj", ".git"))
+    # The submitted kernel boots Stride. Select RR only in this test copy.
+    sched = root / "kern/schedule/sched.c"
+    sched.write_text(sched.read_text().replace("sched_class = &stride_sched_class;",
+                                               "sched_class = &default_sched_class;"))
     for name in ("test_lab6.c", "rr_cases.c"):
         shutil.copy(root / "tools" / name, root / "kern/schedule" / name)
     init = root / "kern/init/init.c"

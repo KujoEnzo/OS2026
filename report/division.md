@@ -1,5 +1,7 @@
 # Lab 6 双人分工
 
+**联合验收已完成。** [B 的报告](b-report.md)和[最终评分 60/60](logs/lab6-b/grade-final.log)记录合并结果。以下保留开发阶段分工与交接约定。当前默认运行 Stride，复现 RR 请用 `python3 tools/check_rr.py` 在临时副本中运行。
+
 以[课程练习](http://oslab.mobisys.top/lab2026/_book/lab6/lab6_2_1_exercises.html)和[报告要求](http://oslab.mobisys.top/lab2026/_book/lab6/lab6_5_labs_requirement.html)为准，沿用[小组 Lab 5](https://github.com/KujoEnzo/OS2026/tree/lab5) 的 A、B 身份。小组提交分支为 `lab6`，`code/` 对应课程的 `labcodes/lab6/`。下表路径以 `code/` 为起点。
 
 | 责任人 | 代码范围 | 独立验收与报告 |
