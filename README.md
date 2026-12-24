@@ -1,41 +1,20 @@
-# OS2026 实验小组仓库
+# OS2026 · Lab 6 进程调度
 
-## 小组成员
+**当前为 A 的 RR 版本。** 郝煦享（2412695）完成公共回填、调度框架及 Round Robin。田茂炜（2412784）负责接入 Stride 并完成小组总评。课程 RR 测试已独立通过，当前版本尚无两种策略的合并评分。
 
-| 姓名 | 学号 |
-| --- | --- |
-| 郝煦享 | 2412695 |
-| 田茂炜 | 2412784 |
+- [分工与交接](report/division.md) · [报告入口](report/report.md) · [A 的实现与实验数据](report/a-report.md) · [提示词](report/prompt.md)
+- [RR 用例](report/logs/lab6-a/rr-check.log) · [QEMU 等份调度](report/logs/lab6-a/priority.log) · [GDB 轮转记录](report/logs/lab6-a/trace-gdb.log) · [评分链接诊断](report/logs/lab6-a/grade-link.log)
 
-## 实验导航
+## 在 WSL 复现 RR
 
-每次实验使用独立 labx 分支。main 作为导航入口，不混合不同实验的源码。
+从本分支根目录执行，需 GNU Make、RISC-V 交叉工具链、QEMU 和 Python 3。
 
-| 实验 | 提交分支 | 说明 |
-| --- | --- | --- |
-| Lab1 | [lab1](https://github.com/KujoEnzo/OS2026/tree/lab1) | 查看对应分支的代码和材料 |
-| Lab2 | [lab2](https://github.com/KujoEnzo/OS2026/tree/lab2) | 查看对应分支的代码和材料 |
-| Lab3 | [lab3](https://github.com/KujoEnzo/OS2026/tree/lab3) | 查看对应分支的代码和材料 |
-| **Lab4** | **[lab4](https://github.com/KujoEnzo/OS2026/tree/lab4)** | A/B 完整实现，兼容评分 30/30，含报告、实际日志和运行截图 |
-
-## Lab4 最终材料
-
-- [完整实验报告](https://github.com/KujoEnzo/OS2026/blob/lab4/report/report.md)
-- [项目讲解](https://github.com/KujoEnzo/OS2026/blob/lab4/report/project-guide.md)
-- [最终验收与复现命令](https://github.com/KujoEnzo/OS2026/blob/lab4/report/final-validation.md)
-- [真实运行截图](https://github.com/KujoEnzo/OS2026/tree/lab4/report/images)
-- [实际提示词](https://github.com/KujoEnzo/OS2026/blob/lab4/report/prompt.md)
-
-Lab4 的 30/30 使用 -kernel 启动参数与 gdb-multiarch，准确条件以最终验收为准。开发分支 lab4-a-mm-sched 保留历史，正式提交请使用 lab4。
-
-## 分支目录约定
-
-```text
-code/                 # 对应实验源代码及报告入口
-report/report.md      # 实验报告
-report/prompt.md      # 实际提示词
-report/images/        # 真实测试截图
-report/logs/          # 原始验证日志
+```sh
+cd code
+make clean
+make -j4
+make qemu
+python3 tools/check_rr.py
 ```
 
-Lab4 的 code/ 对应课程 labcodes/lab4；报告在 code/report.md 提供相对链接入口。其他实验历史分支保持原有内容。
+默认程序为 `priority`。看到 `sched class: RR_scheduler` 和 `init check memory pass.` 后，客户机自动关机。课程的 `make grade` 在一次构建中调用两个调度类，B 接入后再执行全量验收。命令和注意事项见[报告](report/a-report.md)。

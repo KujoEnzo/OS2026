@@ -1,0 +1,38 @@
+The target architecture is set to "riscv:rv64".
+0x0000000000001000 in ?? ()
+Hardware assisted breakpoint 1 at 0xffffffffc0204bf6: file kern/process/proc.c, line 640.
+
+Temporary breakpoint 1, do_wait (pid=3, code_store=0x801030) at kern/process/proc.c:640
+640	    if (code_store != NULL) {
+Hardware assisted breakpoint 2 at 0xffffffffc020529e: file kern/schedule/default_sched.c, line 49.
+tick=2 pid=3 remaining_before=5 waiting=4
+tick=3 pid=3 remaining_before=4 waiting=4
+tick=4 pid=3 remaining_before=3 waiting=4
+tick=5 pid=3 remaining_before=2 waiting=4
+tick=6 pid=3 remaining_before=1 waiting=4
+tick=7 pid=4 remaining_before=5 waiting=4
+tick=8 pid=4 remaining_before=4 waiting=4
+tick=9 pid=4 remaining_before=3 waiting=4
+tick=10 pid=4 remaining_before=2 waiting=4
+tick=11 pid=4 remaining_before=1 waiting=4
+tick=12 pid=5 remaining_before=5 waiting=4
+tick=13 pid=5 remaining_before=4 waiting=4
+tick=14 pid=5 remaining_before=3 waiting=4
+tick=15 pid=5 remaining_before=2 waiting=4
+tick=16 pid=5 remaining_before=1 waiting=4
+tick=17 pid=6 remaining_before=5 waiting=4
+tick=18 pid=6 remaining_before=4 waiting=4
+tick=19 pid=6 remaining_before=3 waiting=4
+tick=20 pid=6 remaining_before=2 waiting=4
+tick=21 pid=6 remaining_before=1 waiting=4
+tick=22 pid=7 remaining_before=5 waiting=4
+tick=23 pid=7 remaining_before=4 waiting=4
+tick=24 pid=7 remaining_before=3 waiting=4
+tick=25 pid=7 remaining_before=2 waiting=4
+tick=26 pid=7 remaining_before=1 waiting=4
+tick=27 pid=3 remaining_before=5 waiting=4
+tick=28 pid=3 remaining_before=4 waiting=4
+tick=29 pid=3 remaining_before=3 waiting=4
+tick=30 pid=3 remaining_before=2 waiting=4
+tick=31 pid=3 remaining_before=1 waiting=4
+[Inferior 1 (process 1) detached]

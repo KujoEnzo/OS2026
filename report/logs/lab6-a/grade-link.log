@@ -1,0 +1,8 @@
+make: Entering directory '/tmp/lab6_grade'
++ cc kern/process/proc.c
++ ld bin/kernel
+riscv64-unknown-elf-ld: obj/kern/test/test_lab6.o: in function `test_lab6_rr_scheduler':
+/tmp/lab6_grade/kern/test/test_lab6.c:52: undefined reference to `stride_sched_class'
+make[1]: *** [Makefile:174: bin/kernel] Error 1
+make: *** [Makefile:244: build-priority] Error 2
+make: Leaving directory '/tmp/lab6_grade'

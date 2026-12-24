@@ -84,4 +84,31 @@ void wakeup_proc(struct proc_struct *proc)
     local_intr_restore(intr_flag);
 }
 
-//lab4 请补充你在lab4中的代码
+//lab4 2412695: schedule through the Lab 6 class instead of walking proc_list.
+void schedule(void)
+{
+    bool intr_flag;
+    local_intr_save(intr_flag);
+    current->need_resched = 0;
+    if (current->state == PROC_RUNNABLE)
+    {
+        sched_class_enqueue(current);  // The wrapper excludes idleproc.
+    }
+
+    struct proc_struct *next = sched_class_pick_next();
+    if (next != NULL)
+    {
+        sched_class_dequeue(next);
+    }
+    else
+    {
+        next = idleproc;
+    }
+
+    next->runs++;
+    if (next != current)
+    {
+        proc_run(next);
+    }
+    local_intr_restore(intr_flag);
+}

@@ -1,0 +1,50 @@
++ cc kern/init/entry.S
++ cc kern/init/init.c
++ cc kern/libs/readline.c
++ cc kern/libs/stdio.c
++ cc kern/debug/kdebug.c
++ cc kern/debug/kmonitor.c
++ cc kern/debug/panic.c
++ cc kern/driver/clock.c
++ cc kern/driver/console.c
++ cc kern/driver/dtb.c
++ cc kern/driver/intr.c
++ cc kern/driver/picirq.c
++ cc kern/trap/trap.c
++ cc kern/trap/trapentry.S
+kern/trap/trap.c: In function 'trap_dispatch':
++ cc kern/mm/default_pmm.c
+kern/trap/trap.c:111:9: warning: implicit declaration of function 'interrupt_handler' [-Wimplicit-function-declaration]
+  111 |         interrupt_handler(tf);
+      |         ^~~~~~~~~~~~~~~~~
++ cc kern/mm/kmalloc.c
+kern/mm/default_pmm.c: In function 'basic_check':
+kern/mm/default_pmm.c:24:36: error: 'free_list' undeclared (first use in this function)
+   24 |     list_entry_t free_list_store = free_list;
+      |                                    ^~~~~~~~~
+kern/trap/trap.c:116:9: warning: implicit declaration of function 'exception_handler' [-Wimplicit-function-declaration]
+  116 |         exception_handler(tf);
+      |         ^~~~~~~~~~~~~~~~~
+kern/mm/default_pmm.c:24:36: note: each undeclared identifier is reported only once for each function it appears in
+kern/mm/default_pmm.c:28:34: error: 'nr_free' undeclared (first use in this function)
+   28 |     unsigned int nr_free_store = nr_free;
+      |                                  ^~~~~~~
+kern/mm/default_pmm.c: In function 'default_check':
+kern/mm/default_pmm.c:66:25: error: 'free_list' undeclared (first use in this function)
+   66 |     list_entry_t *le = &free_list;
+      |                         ^~~~~~~~~
+kern/mm/default_pmm.c:86:34: error: 'nr_free' undeclared (first use in this function)
+   86 |     unsigned int nr_free_store = nr_free;
+      |                                  ^~~~~~~
+kern/mm/kmalloc.c: In function '__slob_free_pages':
+make: *** [Makefile:162: obj/kern/mm/default_pmm.o] Error 1
+kern/mm/kmalloc.c:92:22: warning: passing argument 1 of 'kva2page' makes pointer from integer without a cast [-Wint-conversion]
+   92 |  free_pages(kva2page(kva), 1 << order);
+      |                      ^~~
+      |                      |
+      |                      long unsigned int
+In file included from kern/mm/kmalloc.c:7:
+kern/mm/pmm.h:117:16: note: expected 'void *' but argument is of type 'long unsigned int'
+  117 | kva2page(void *kva)
+      |          ~~~~~~^~~
+make: *** Waiting for unfinished jobs....
